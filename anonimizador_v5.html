@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anonimizador v5</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f0ee;color:#1a1a18;min-height:100vh;padding:24px 16px}
+.page{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border-radius:12px;border:1px solid #ddd;overflow:hidden}
+.card-head{padding:16px 20px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.card-title{font-size:15px;font-weight:600;color:#111}
+.card-sub{font-size:11px;color:#888;margin-top:2px}
+.card-body{padding:20px}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid}
+.bg{background:#EAF3DE;color:#3B6D11;border-color:#97C459}
+.bb{background:#E6F1FB;color:#185FA5;border-color:#85B7EB}
+.bp{background:#EEEDFE;color:#3C3489;border-color:#AFA9EC}
+/* ─ Labels ─ */
+.lbl{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#999;margin-bottom:10px}
+/* ─ Alerts ─ */
+.al{padding:10px 14px;border-radius:8px;font-size:12px;border:1px solid;margin-bottom:12px;line-height:1.6}
+.al-blue{background:#E6F1FB;color:#185FA5;border-color:#85B7EB}
+.al-green{background:#EAF3DE;color:#3B6D11;border-color:#97C459}
+.al-amber{background:#FAEEDA;color:#854F0B;border-color:#EF9F27}
+.al-red{background:#FCEBEB;color:#A32D2D;border-color:#F09595}
+.al-purple{background:#EEEDFE;color:#3C3489;border-color:#AFA9EC}
+/* ─ Drop zone ─ */
+.drop{border:2px dashed #ccc;border-radius:12px;padding:40px 20px;text-align:center;cursor:pointer;position:relative;transition:background .15s}
+.drop:hover,.drop.over{background:#f7f9ff;border-color:#378ADD}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:36px;color:#bbb;margin-bottom:12px}
+.drop-title{font-size:15px;font-weight:600;color:#333}
+.drop-sub{font-size:12px;color:#999;margin-top:6px}
+.fmt-row{display:flex;gap:8px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+.fmt{font-size:11px;padding:4px 12px;border-radius:20px;background:#f0f0ee;border:1px solid #ddd;color:#666}
+/* ─ Passphrase ─ */
+.pp-box{background:#FFFBF0;border:1px solid #EF9F27;border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.pp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pp-row input[type=password],.pp-row input[type=text]{flex:1;min-width:200px;font-size:13px;padding:8px 10px;border-radius:6px;border:1px solid #ccc;font-family:monospace}
+.pp-note{font-size:11px;color:#854F0B;margin-top:8px;line-height:1.5}
+/* ─ Columns grid ─ */
+.col-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-bottom:16px}
+.col-card{background:#fafafa;border:1px solid #e0e0e0;border-radius:8px;padding:12px 14px;transition:all .15s}
+.col-card.sel-direct  {border-color:#E24B4A;background:#FEF5F5}
+.col-card.sel-indirect{border-color:#BA7517;background:#FFFBF0}
+.col-card.sel-sensitive{border-color:#7F77DD;background:#F5F4FF}
+.col-name{font-size:13px;font-weight:600;margin-bottom:5px;word-break:break-all;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.col-smp{font-size:10px;color:#888;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src-tag{font-size:9px;color:#378ADD;font-weight:600}
+/* ─ Toggle ─ */
+.tog-wrap{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tog{position:relative;width:36px;height:20px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.tog-sl{position:absolute;inset:0;background:#ccc;border-radius:20px;cursor:pointer;transition:background .2s}
+.tog-sl:before{content:'';position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+input:checked+.tog-sl{background:#378ADD}
+input:checked+.tog-sl:before{transform:translateX(16px)}
+/* ─ Selects ─ */
+select{width:100%;font-size:11px;padding:5px 8px;border-radius:6px;border:1px solid #ccc;background:#fff;color:#333;cursor:pointer;margin-bottom:6px}
+select:disabled{opacity:.4}
+/* ─ Type pills ─ */
+.type-btns{display:flex;gap:4px;flex-wrap:wrap}
+.tbtn{font-size:10px;padding:2px 8px;border-radius:12px;border:1px solid;cursor:pointer;transition:opacity .15s}
+.tbtn:not(.active){opacity:.45}
+.tbtn.active{opacity:1;font-weight:700}
+.tbtn-d{background:#FCEBEB;color:#A32D2D;border-color:#F09595}
+.tbtn-i{background:#FAEEDA;color:#854F0B;border-color:#EF9F27}
+.tbtn-s{background:#EEEDFE;color:#3C3489;border-color:#AFA9EC}
+.tbtn-n{background:#f0f0ee;color:#666;border-color:#ccc}
+/* ─ Buttons ─ */
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#333;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn:hover{background:#f5f5f3}
+.btn:active{transform:scale(.98)}
+.btn-blue{background:#378ADD;color:#fff;border-color:#378ADD}
+.btn-blue:hover{background:#185FA5;border-color:#185FA5}
+.btn-green{background:#639922;color:#fff;border-color:#639922}
+.btn-green:hover{background:#3B6D11;border-color:#3B6D11}
+.btn-purple{background:#534AB7;color:#fff;border-color:#534AB7}
+.btn-purple:hover{background:#3C3489;border-color:#3C3489}
+.btn-amber{background:#BA7517;color:#fff;border-color:#BA7517}
+.btn-amber:hover{background:#854F0B;border-color:#854F0B}
+.btn-sm{padding:6px 12px;font-size:11px}
+/* ─ Progress ─ */
+.prog-box{background:#f5f5f3;border:1px solid #e0e0e0;border-radius:12px;padding:20px;margin-bottom:12px}
+.prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.prog-label{font-size:13px;font-weight:500}
+.prog-pct{font-size:20px;font-weight:700;color:#185FA5}
+.prog-bar{height:10px;background:#e0e0e0;border-radius:5px;overflow:hidden}
+.prog-fill{height:100%;background:#378ADD;border-radius:5px;transition:width .1s linear;width:0%}
+.prog-stats{display:flex;gap:20px;margin-top:10px;flex-wrap:wrap}
+.prog-stat{font-size:11px;color:#888}
+.prog-stat b{color:#333;font-weight:600}
+/* ─ Tabs ─ */
+.tabs{display:flex;border-bottom:1px solid #eee;margin-bottom:16px;gap:0}
+.tab{font-size:12px;font-weight:500;padding:10px 16px;cursor:pointer;color:#888;border-bottom:2px solid transparent;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit;transition:color .15s}
+.tab:hover{color:#333}
+.tab.on{color:#378ADD;border-bottom-color:#378ADD}
+.tab-pane{display:none}
+.tab-pane.on{display:block}
+/* ─ Stats ─ */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:16px}
+.stat{background:#f5f5f3;border-radius:8px;padding:12px 14px}
+.stat-lbl{font-size:10px;color:#888;margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.stat-val{font-size:22px;font-weight:700;color:#111}
+/* ─ Tables ─ */
+.tbl-wrap{overflow-x:auto;border:1px solid #e0e0e0;border-radius:8px;margin-bottom:16px}
+.tbl-scroll{max-height:280px;overflow-y:auto}
+table{width:100%;font-size:11px;border-collapse:collapse}
+th{padding:8px 12px;text-align:left;background:#f5f5f3;color:#666;font-weight:600;border-bottom:1px solid #e0e0e0;white-space:nowrap;position:sticky;top:0;z-index:1}
+td{padding:7px 12px;border-bottom:1px solid #f0f0ee;color:#333}
+tr:last-child td{border-bottom:none}
+.cv{color:#185FA5;font-weight:500}
+.pill{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px}
+.pill-a{background:#E6F1FB;color:#185FA5}
+.pill-o{background:#f0f0ee;color:#666}
+.pill-d{background:#FCEBEB;color:#A32D2D}
+.pill-i{background:#FAEEDA;color:#854F0B}
+.pill-s{background:#EEEDFE;color:#3C3489}
+.pbar{height:3px;background:#e0e0e0;border-radius:2px;overflow:hidden;margin-top:4px}
+.pfill{height:100%;background:#378ADD;border-radius:2px}
+/* ─ Export cards ─ */
+.exp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:12px 0}
+.exp-card{background:#fafafa;border:1px solid #e0e0e0;border-radius:8px;padding:14px}
+.exp-card.key-card{border-color:#EF9F27;background:#FFFBF0}
+.exp-card .slb{font-size:10px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.exp-card .sdesc{font-size:11px;color:#666;line-height:1.5;margin-bottom:10px}
+/* ─ Report form ─ */
+.rf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+@media(max-width:600px){.rf{grid-template-columns:1fr}}
+.rf-field{display:flex;flex-direction:column;gap:4px}
+.rf-field label{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.04em}
+.rf-field input,.rf-field textarea{font-size:12px;padding:7px 10px;border-radius:6px;border:1px solid #ccc;background:#fff;color:#333;font-family:inherit;resize:vertical}
+.rf-field input:focus,.rf-field textarea:focus{outline:none;border-color:#378ADD}
+/* ─ Restore ─ */
+.restore-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+@media(max-width:600px){.restore-grid{grid-template-columns:1fr}}
+.file-pick{background:#fafafa;border:1px solid #e0e0e0;border-radius:8px;padding:14px}
+.file-pick .slb{font-size:10px;font-weight:700;color:#666;text-transform:uppercase;margin-bottom:8px}
+.file-pick input[type=file]{font-size:12px;width:100%;color:#333}
+/* ─ Divider ─ */
+.div{height:1px;background:#eee;margin:16px 0}
+/* ─ Footer ─ */
+.footer{padding:12px 20px;border-top:1px solid #eee;font-size:11px;color:#aaa;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:#639922;display:inline-block;margin-right:5px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+/* ─ Legend ─ */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#666}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- CABECERA -->
+<div class="card">
+  <div class="card-head">
+    <div>
+      <div class="card-title">Anonimizador de Datos v5 — Multi-Formato</div>
+      <div class="card-sub">CSV · XLSX · PDF · DOCX/DOC · Procesamiento local en tu navegador · Ley 1581/2012 · Guía CNMH 2022</div>
+    </div>
+    <div class="badges">
+      <span class="badge bg">datos locales</span>
+      <span class="badge bb">hash real SHA-256</span>
+      <span class="badge bp">clave cifrada AES-GCM</span>
+    </div>
+  </div>
+</div>
+
+<!-- PASO 1 CARGA -->
+<div class="card" id="s1">
+  <div class="card-body">
+    <div id="err-box" style="display:none"></div>
+    <div class="lbl">01 — Carga tu archivo</div>
+    <div class="drop" id="dz">
+      <input type="file" id="fi" accept=".csv,.txt,.xlsx,.xls,.pdf,.docx,.doc">
+      <div class="fmt-row">
+        <span class="fmt">CSV</span><span class="fmt">TXT</span>
+        <span class="fmt">XLSX</span><span class="fmt">XLS</span>
+        <span class="fmt" style="background:#FEF5F5;border-color:#F09595;color:#A32D2D">PDF</span>
+        <span class="fmt" style="background:#E6F1FB;border-color:#85B7EB;color:#185FA5">DOCX</span>
+        <span class="fmt" style="background:#E6F1FB;border-color:#85B7EB;color:#185FA5">DOC</span>
+      </div>
+      <div class="drop-icon">⊕</div>
+      <div class="drop-title">Arrastra tu archivo aquí o haz clic para seleccionar</div>
+      <div class="drop-sub">Ningún dato sale de tu equipo · CSV/TXT/XLSX funcionan sin conexión · PDF/DOCX requieren cargar una librería una sola vez</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span><span class="dot"></span>Procesamiento local activo</span>
+    <span>v5 · Alineado Ley 1581/2012</span>
+  </div>
+</div>
+
+<!-- PASO 2 CONFIGURACIÓN -->
+<div class="card" id="s2" style="display:none">
+  <div class="card-body">
+    <div class="al al-blue" id="file-info"></div>
+
+    <div class="pp-box">
+      <div class="lbl" style="margin-bottom:8px">Clave maestra (passphrase)</div>
+      <div class="pp-row">
+        <input type="password" id="passphrase" placeholder="Ingresa o genera una clave maestra">
+        <button class="btn btn-sm" onclick="mostrarPassphrase()">👁 Ver</button>
+        <button class="btn btn-sm" onclick="generarPassphrase()">🎲 Generar aleatoria</button>
+      </div>
+      <div class="pp-note">Esta clave nunca sale de tu navegador. Se usa para (1) derivar el hash SHA-256 de las columnas que elijas anonimizar con ese método, y (2) cifrar con AES-GCM la clave de reversión que descargues. <strong>Guárdala aparte</strong>: sin ella no podrás reproducir los mismos hashes en otro archivo relacionado ni restaurar los datos originales.</div>
+    </div>
+
+    <div class="lbl">Clasificación de atributos — Sección 7.3 Guía CNMH</div>
+    <div class="legend">
+      <div class="leg"><div class="leg-dot" style="background:#E24B4A"></div>Identificador directo</div>
+      <div class="leg"><div class="leg-dot" style="background:#BA7517"></div>Identificador indirecto</div>
+      <div class="leg"><div class="leg-dot" style="background:#7F77DD"></div>Dato sensible</div>
+      <div class="leg"><div class="leg-dot" style="background:#bbb"></div>Sin clasificar</div>
+    </div>
+
+    <div id="vinc-box" style="display:none"></div>
+
+    <div class="lbl" style="margin-top:4px">02 — Selecciona columnas, tipo y método</div>
+    <div class="col-grid" id="col-grid"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-blue" id="btn-run" onclick="iniciarAnon()">▶ Ejecutar anonimización</button>
+      <button class="btn" onclick="selTodas()">Seleccionar todas</button>
+      <button class="btn" onclick="limpiarSel()">Limpiar selección</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-sm" onclick="guardarPlantilla()">💾 Guardar plantilla</button>
+      <label class="btn btn-sm" style="cursor:pointer">📂 Cargar plantilla<input type="file" id="tpl-file" accept=".json" style="display:none"></label>
+    </div>
+  </div>
+</div>
+
+<!-- PASO 3 PROGRESO -->
+<div class="card" id="s3" style="display:none">
+  <div class="card-body">
+    <div class="lbl">03 — Procesando (en segundo plano, sin bloquear la pestaña)</div>
+    <div class="prog-box">
+      <div class="prog-top">
+        <span class="prog-label" id="prog-lbl">Iniciando...</span>
+        <span class="prog-pct" id="prog-pct">0%</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+      <div class="prog-stats">
+        <div class="prog-stat">Filas: <b id="p-done">0</b> / <b id="p-total">0</b></div>
+        <div class="prog-stat">Velocidad: <b id="p-spd">—</b> filas/seg</div>
+        <div class="prog-stat">Restante: <b id="p-eta">—</b></div>
+      </div>
+    </div>
+    <button class="btn" onclick="cancelar()">✕ Cancelar</button>
+  </div>
+</div>
+
+<!-- PASO 4 RESULTADOS -->
+<div class="card" id="s4" style="display:none">
+  <div class="card-body">
+    <div class="tabs">
+      <button class="tab on"  onclick="tab('t1',this)">Validación</button>
+      <button class="tab"     onclick="tab('t2',this)">Vista previa</button>
+      <button class="tab"     onclick="tab('t3',this)">Informe (7.8)</button>
+      <button class="tab"     onclick="tab('t4',this)">Exportar & Restaurar</button>
+    </div>
+
+    <!-- TAB 1: VALIDACIÓN -->
+    <div id="t1" class="tab-pane on">
+      <div class="stat-grid" id="stat-grid"></div>
+      <div id="res-sum" class="al al-green" style="margin-bottom:16px"></div>
+      <div class="lbl">Detalle por columna</div>
+      <div class="tbl-wrap"><table id="val-tbl"></table></div>
+      <div class="lbl">Riesgo de reidentificación (k-anonimato real)</div>
+      <div id="risk-panel"></div>
+    </div>
+
+    <!-- TAB 2: PREVIEW -->
+    <div id="t2" class="tab-pane">
+      <div class="al al-blue">Primeras 10 filas anonimizadas. Columnas en <span style="color:#185FA5;font-weight:600">azul</span> fueron transformadas.</div>
+      <div class="tbl-wrap tbl-scroll" style="margin-top:12px"><table id="prev-tbl"></table></div>
+    </div>
+
+    <!-- TAB 3: INFORME -->
+    <div id="t3" class="tab-pane">
+      <div class="al al-purple">Complete los campos para generar el <strong>Informe de Anonimización</strong> exigido por la sección 7.8 de la Guía CNMH y el DANE.</div>
+      <div class="rf" style="margin-top:12px">
+        <div class="rf-field"><label>Nombre de la entidad</label><input id="r-ent" placeholder="Ej. Empresa XYZ S.A.S."></div>
+        <div class="rf-field"><label>Responsable del proceso</label><input id="r-resp" placeholder="Nombre y cargo"></div>
+        <div class="rf-field"><label>Área / Dependencia</label><input id="r-area" placeholder="Ej. Sistemas · TI · Jurídica"></div>
+        <div class="rf-field"><label>Fecha del proceso</label><input id="r-fecha" type="date"></div>
+        <div class="rf-field" style="grid-column:1/-1"><label>Finalidad de la anonimización</label><textarea id="r-fin" rows="2" placeholder="Ej. Compartir datos con área de analítica sin exponer identidades..."></textarea></div>
+        <div class="rf-field" style="grid-column:1/-1"><label>Destinatarios</label><textarea id="r-dest" rows="2" placeholder="Ej. Equipo interno de analítica · Sin distribución externa"></textarea></div>
+        <div class="rf-field" style="grid-column:1/-1"><label>Análisis de riesgo y observaciones</label><textarea id="r-obs" rows="3" placeholder="Describir riesgos de reidentificación y medidas adicionales adoptadas..."></textarea></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-purple" onclick="generarInforme()">📄 Generar informe (imprimir / PDF)</button>
+      </div>
+    </div>
+
+    <!-- TAB 4: EXPORTAR & RESTAURAR -->
+    <div id="t4" class="tab-pane">
+      <div class="lbl">Descargar datos anonimizados</div>
+      <div id="dl-msg" style="display:none;margin-bottom:10px"></div>
+      <div class="exp-grid">
+        <div class="exp-card">
+          <div class="slb">CSV</div>
+          <div class="sdesc">Compatible con Excel, Python, cualquier sistema. Incluye BOM UTF-8.</div>
+          <button class="btn btn-green" style="width:100%;justify-content:center" onclick="descargarCSV()">↓ Descargar CSV</button>
+        </div>
+        <div class="exp-card">
+          <div class="slb">XLSX — Excel</div>
+          <div class="sdesc">Con hoja de resumen de técnicas aplicadas y tipos de identificadores.</div>
+          <button class="btn btn-green" style="width:100%;justify-content:center" onclick="descargarXLSX()">↓ Descargar XLSX</button>
+        </div>
+        <div class="exp-card key-card">
+          <div class="slb">⚿ Clave de reversión (.json, cifrada)</div>
+          <div class="sdesc"><strong>Guárdala en lugar seguro y separado.</strong> Va cifrada con tu clave maestra (AES-GCM). Sin esa clave el archivo es inútil para restaurar.</div>
+          <button class="btn btn-amber" style="width:100%;justify-content:center" onclick="descargarClave()">↓ Descargar clave .json</button>
+        </div>
+      </div>
+
+      <div class="div"></div>
+      <div class="lbl">Restaurar datos originales</div>
+      <div class="al al-amber">Para recuperar los datos originales necesitas: el archivo anonimizado + la clave .json cifrada + la clave maestra que usaste al anonimizar.</div>
+      <div class="restore-grid">
+        <div class="file-pick">
+          <div class="slb">1 — Archivo anonimizado (CSV o XLSX)</div>
+          <input type="file" id="rv-file" accept=".csv,.xlsx,.xls">
+        </div>
+        <div class="file-pick">
+          <div class="slb">2 — Clave de reversión (.json)</div>
+          <input type="file" id="rv-key" accept=".json">
+        </div>
+      </div>
+      <div class="rf-field" style="max-width:340px;margin-bottom:12px">
+        <label>3 — Clave maestra usada al anonimizar</label>
+        <input type="password" id="rv-pass" placeholder="Passphrase">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-blue" onclick="restaurar()">↺ Restaurar y descargar original</button>
+      </div>
+      <div id="rv-msg" style="display:none;margin-top:10px"></div>
+    </div>
+
+  </div>
+  <div class="footer" style="border-top:1px solid #eee;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 20px">
+    <button class="btn" onclick="reiniciar()" style="font-size:11px;padding:6px 14px">↺ Procesar otro archivo</button>
+    <span style="font-size:11px;color:#aaa">Anonimizador v5</span>
+  </div>
+</div>
+
+</div><!-- .page -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  ESTADO GLOBAL
+// ═══════════════════════════════════════════════════════════
+var HDR=[], ORIG=[], ANON=[], CFG={}, CANCEL=false, T0=0, FNAME='';
+var WORKER=null;
+var LIBS_CARGADAS={xlsx:false,mammoth:false,pdfjs:false};
+
+var METODOS=[
+  {v:'hash',       l:'Hash SHA-256 truncado (con clave maestra)'},
+  {v:'mask_email', l:'Enmascarar email (j***@dom)'},
+  {v:'mask_phone', l:'Enmascarar teléfono (**** 12)'},
+  {v:'generalize', l:'Generalizar dirección'},
+  {v:'redact',     l:'Redactar [REDACTED]'},
+  {v:'partial',    l:'Parcial — primeros 2 chars'},
+  {v:'range_num',  l:'Rangos numéricos (bins x10)'},
+  {v:'nullval',    l:'Reemplazar con vacío'},
+  {v:'fake_name',  l:'Nombre ficticio (PERSONA_XX)'},
+  {v:'trunc_date', l:'Truncar fecha (solo año)'}
+];
+
+// Clasificación automática por nombre de columna
+var DIRECTOS   =['nombre','apellido','name','cedula','nit','identificacion','documento','pasaporte','passport','email','correo','mail','telefono','phone','celular','movil','historia','clinica','licencia','conduccion','cuenta','bancaria','placa','vehiculo'];
+var INDIRECTOS =['edad','age','fecha','nacimiento','birth','genero','gender','sexo','barrio','localidad','ciudad','municipio','region','departamento','codigo','postal','ocupacion','cargo','profesion','escolaridad','estrato','estado','civil','empleo','sector','idioma','nacionalidad','entidad','ip','mac','device','dispositivo'];
+var SENSIBLES  =['etnico','etnia','raza','racial','religion','religioso','politico','orientacion','sexual','sindical','sindicato','salud','biometrico','biometrica','huella','iris','facial'];
+
+// Detección por contenido (respaldo cuando el nombre de columna no es claro)
+var PAT_EMAIL =/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+var PAT_PHONE =/^\+?\d[\d\s().-]{6,14}\d$/;
+var PAT_IP    =/^(\d{1,3}\.){3}\d{1,3}$/;
+var PAT_CEDULA=/^\d{6,12}$/;
+var PAT_FECHA =/^\d{4}[-\/]\d{1,2}[-\/]\d{1,2}$|^\d{1,2}[-\/]\d{1,2}[-\/]\d{4}$/;
+
+function detectarPorContenido(samples){
+  var vals=samples.filter(function(s){return s!==''&&s!=null;}).map(function(s){return String(s).trim();});
+  if(vals.length<3) return null;
+  function ratio(re){return vals.filter(function(s){return re.test(s);}).length/vals.length;}
+  if(ratio(PAT_EMAIL)>=0.6)  return{tipo:'direct',  met:'mask_email'};
+  if(ratio(PAT_IP)>=0.6)     return{tipo:'indirect',met:'hash'};
+  if(ratio(PAT_FECHA)>=0.6)  return{tipo:'indirect',met:'trunc_date'};
+  if(ratio(PAT_PHONE)>=0.6)  return{tipo:'direct',  met:'mask_phone'};
+  if(ratio(PAT_CEDULA)>=0.6) return{tipo:'direct',  met:'hash'};
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CRIPTO (clave maestra → hash real y cifrado de la clave de reversión)
+// ═══════════════════════════════════════════════════════════
+function bytesToB64(bytes){var bin='';for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);return btoa(bin);}
+function b64ToBytes(s){var bin=atob(s);var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return bytes;}
+
+async function sha256Trunc(passphrase,valor){
+  var data=new TextEncoder().encode('anon_v5|'+passphrase+'|'+valor);
+  var buf=await crypto.subtle.digest('SHA-256',data);
+  var bytes=Array.from(new Uint8Array(buf));
+  return bytes.map(function(b){return b.toString(16).padStart(2,'0');}).join('').slice(0,16);
+}
+
+async function deriveAesKey(passphrase,saltBytes){
+  var enc=new TextEncoder();
+  var keyMaterial=await crypto.subtle.importKey('raw',enc.encode(passphrase),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:saltBytes,iterations:150000,hash:'SHA-256'},keyMaterial,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+
+async function cifrarJSON(obj,passphrase){
+  var salt=crypto.getRandomValues(new Uint8Array(16));
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  var key=await deriveAesKey(passphrase,salt);
+  var data=new TextEncoder().encode(JSON.stringify(obj));
+  var cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,data);
+  return {v:1,alg:'AES-GCM+PBKDF2-SHA256',salt:bytesToB64(salt),iv:bytesToB64(iv),data:bytesToB64(new Uint8Array(cipher))};
+}
+
+async function descifrarJSON(payload,passphrase){
+  var salt=b64ToBytes(payload.salt),iv=b64ToBytes(payload.iv),data=b64ToBytes(payload.data);
+  var key=await deriveAesKey(passphrase,salt);
+  var plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,data);
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+// ═══════════════════════════════════════════════════════════
+//  APLICAR MÉTODO (usado también dentro del Web Worker)
+// ═══════════════════════════════════════════════════════════
+function aplicarSync(val,metodo){
+  if(val===null||val===undefined||val==='') return val;
+  var s=String(val).trim();
+  if(metodo==='mask_email'){var at=s.indexOf('@');if(at<0)return '***@***.***';var u=s.slice(0,at),d=s.slice(at+1);return(u.length>1?u[0]+'***':'*')+'@'+d;}
+  if(metodo==='mask_phone'){var digs=s.replace(/\D/g,'');return digs.length>=2?'**** **** '+digs.slice(-2):'****';}
+  if(metodo==='generalize'){var m=s.match(/^(Calle|Carrera|Avenida|Transversal|Diagonal|Cra|Cl|Av|Tv|Dg)/i);return m?m[0][0].toUpperCase()+m[0].slice(1).toLowerCase():'Vía';}
+  if(metodo==='redact')    return '[REDACTED]';
+  if(metodo==='partial')   return s.length<=2?'**':s.slice(0,2)+'*'.repeat(Math.min(s.length-2,10));
+  if(metodo==='range_num'){var n=parseFloat(s.replace(/[^\d.-]/g,''));if(isNaN(n))return val;var lo=Math.floor(n/10)*10;return '['+lo+'-'+(lo+10)+')';}
+  if(metodo==='nullval')   return '';
+  if(metodo==='trunc_date'){
+    var m1=s.match(/^(\d{4})[-\/]\d{1,2}[-\/]\d{1,2}$/);
+    if(m1) return m1[1]+'****';
+    var m2=s.match(/^\d{1,2}[-\/]\d{1,2}[-\/](\d{4})$/);
+    if(m2) return m2[1]+'****';
+    return (s.length>=4?s.slice(0,4):s)+'****';
+  }
+  return val;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PARSERS
+// ═══════════════════════════════════════════════════════════
+function parseCSV(txt){
+  var primeraCruda=(txt.split(/\r?\n/,1)[0])||'';
+  var sep=(primeraCruda.match(/;/g)||[]).length>(primeraCruda.match(/,/g)||[]).length?';':',';
+  var filas=[],fila=[],campo='',enComillas=false;
+  for(var i=0;i<txt.length;i++){
+    var ch=txt[i];
+    if(enComillas){
+      if(ch==='"'){ if(txt[i+1]==='"'){campo+='"';i++;} else {enComillas=false;} }
+      else campo+=ch;
+      continue;
+    }
+    if(ch==='"'){enComillas=true;continue;}
+    if(ch===sep){fila.push(campo.trim());campo='';continue;}
+    if(ch==='\r')continue;
+    if(ch==='\n'){fila.push(campo.trim());filas.push(fila);fila=[];campo='';continue;}
+    campo+=ch;
+  }
+  if(campo!==''||fila.length){fila.push(campo.trim());filas.push(fila);}
+  filas=filas.filter(function(f){return f.length>1||(f.length===1&&f[0]!=='');});
+  if(!filas.length) return{headers:[],rows:[]};
+  var h=filas[0],rows=[];
+  for(var r=1;r<filas.length;r++){
+    var v=filas[r],o={};
+    for(var j=0;j<h.length;j++) o[h[j]]=v[j]!==undefined?v[j]:'';
+    rows.push(o);
+  }
+  return{headers:h,rows:rows};
+}
+
+function parseXLSX(buf){
+  var wb=XLSX.read(buf,{type:'array'});
+  var ws=wb.Sheets[wb.SheetNames[0]];
+  var data=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+  if(!data.length) return{headers:[],rows:[]};
+  var h=data[0].map(String),rows=[];
+  for(var i=1;i<data.length;i++){
+    var o={},empty=true;
+    for(var j=0;j<h.length;j++){o[h[j]]=data[i][j]!==undefined&&data[i][j]!==null?String(data[i][j]):'';if(o[h[j]]!=='')empty=false;}
+    if(!empty) rows.push(o);
+  }
+  return{headers:h,rows:rows};
+}
+
+function detectarTablaEnLineas(lineas){
+  var candidatas=lineas.filter(function(l){return l.trim().length>0;});
+  if(!candidatas.length) return null;
+
+  var conTab=candidatas.filter(function(l){return l.includes('\t');});
+  if(conTab.length>=2){
+    var hdrs=conTab[0].split('\t').map(function(c){return c.trim();}).filter(function(c){return c;});
+    if(hdrs.length>=2){
+      var rows=[];
+      for(var i=1;i<conTab.length;i++){
+        var vals=conTab[i].split('\t');
+        var o={};
+        for(var j=0;j<hdrs.length;j++) o[hdrs[j]]=(vals[j]||'').trim();
+        rows.push(o);
+      }
+      return{headers:hdrs,rows:rows};
+    }
+  }
+
+  var conEsp=candidatas.filter(function(l){return /\s{2,}/.test(l.trim());});
+  if(conEsp.length>=2){
+    var hdrs2=conEsp[0].trim().split(/\s{2,}/).map(function(c){return c.trim();}).filter(function(c){return c;});
+    if(hdrs2.length>=2){
+      var rows2=[];
+      for(var i=1;i<conEsp.length;i++){
+        var vals2=conEsp[i].trim().split(/\s{2,}/);
+        var o2={};
+        for(var j=0;j<hdrs2.length;j++) o2[hdrs2[j]]=(vals2[j]||'').trim();
+        rows2.push(o2);
+      }
+      return{headers:hdrs2,rows:rows2};
+    }
+  }
+
+  return{
+    headers:['contenido'],
+    rows:candidatas.map(function(l){return{contenido:l.trim()};})
+  };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CARGA PEREZOSA DE LIBRERÍAS EXTERNAS (solo cuando el formato lo exige)
+// ═══════════════════════════════════════════════════════════
+function cargarScript(url){
+  return new Promise(function(resolve,reject){
+    var existente=document.querySelector('script[data-lib="'+url+'"]');
+    if(existente){resolve();return;}
+    var s=document.createElement('script');
+    s.src=url; s.dataset.lib=url;
+    s.onload=function(){resolve();};
+    s.onerror=function(){reject(new Error('No se pudo cargar la librería necesaria. Verifica tu conexión a internet e intenta de nuevo.'));};
+    document.head.appendChild(s);
+  });
+}
+function asegurarXLSX(){ if(LIBS_CARGADAS.xlsx) return Promise.resolve(); return cargarScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').then(function(){LIBS_CARGADAS.xlsx=true;}); }
+function asegurarMammoth(){ if(LIBS_CARGADAS.mammoth) return Promise.resolve(); return cargarScript('https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js').then(function(){LIBS_CARGADAS.mammoth=true;}); }
+function asegurarPDFJS(){ if(LIBS_CARGADAS.pdfjs) return Promise.resolve(); return cargarScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(function(){LIBS_CARGADAS.pdfjs=true;pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}); }
+
+// ─ Parser PDF (PDF.js) ─────────────────────────────────────
+function parsePDF(arrayBuffer, callback){
+  var loadingTask=pdfjsLib.getDocument({data:arrayBuffer});
+  loadingTask.promise.then(function(pdf){
+    var todasLineas=[];
+    var paginas=pdf.numPages;
+    var hechas=0;
+    var pagesContent=new Array(paginas);
+
+    for(var p=1;p<=paginas;p++){
+      (function(numPag){
+        pdf.getPage(numPag).then(function(page){
+          page.getTextContent().then(function(tc){
+            var grupos={};
+            tc.items.forEach(function(item){
+              var y=Math.round(item.transform[5]);
+              if(!grupos[y]) grupos[y]=[];
+              grupos[y].push({x:Math.round(item.transform[4]),txt:item.str});
+            });
+            var ysOrdenados=Object.keys(grupos).map(Number).sort(function(a,b){return b-a;});
+            var lineasPag=ysOrdenados.map(function(y){
+              var items=grupos[y].sort(function(a,b){return a.x-b.x;});
+              return items.map(function(i){return i.txt;}).join('\t');
+            }).filter(function(l){return l.trim();});
+            pagesContent[numPag-1]=lineasPag;
+            hechas++;
+            if(hechas===paginas){
+              pagesContent.forEach(function(pg){if(pg) todasLineas=todasLineas.concat(pg);});
+              var resultado=detectarTablaEnLineas(todasLineas);
+              callback(resultado, null);
+            }
+          });
+        }).catch(function(err){
+          hechas++;
+          if(hechas===paginas){
+            var resultado=detectarTablaEnLineas(todasLineas);
+            callback(resultado,null);
+          }
+        });
+      })(p);
+    }
+  }).catch(function(err){
+    callback(null,'Error leyendo PDF: '+err.message+'. Asegúrate de que el PDF tiene texto seleccionable (no es imagen escaneada).');
+  });
+}
+
+// ─ Parser DOCX (Mammoth.js) ────────────────────────────────
+function parseDOCX(arrayBuffer, callback){
+  mammoth.convertToHtml({arrayBuffer:arrayBuffer}).then(function(result){
+    var html=result.value;
+    var parser=new DOMParser();
+    var doc=parser.parseFromString(html,'text/html');
+    var tables=doc.querySelectorAll('table');
+
+    if(tables.length>0){
+      var tabla=tables[0];
+      var filas=tabla.querySelectorAll('tr');
+      if(filas.length>=2){
+        var hdrs=[];
+        filas[0].querySelectorAll('th,td').forEach(function(c){hdrs.push(c.textContent.trim());});
+        hdrs=hdrs.filter(function(h){return h;});
+        if(!hdrs.length){
+          var nCols=filas[0].querySelectorAll('td').length;
+          for(var c=1;c<=nCols;c++) hdrs.push('columna'+c);
+        }
+        var rows=[];
+        for(var i=1;i<filas.length;i++){
+          var celdas=filas[i].querySelectorAll('td');
+          if(!celdas.length) continue;
+          var o={};
+          for(var j=0;j<hdrs.length;j++) o[hdrs[j]]=(celdas[j]?celdas[j].textContent.trim():'');
+          rows.push(o);
+        }
+        callback({headers:hdrs,rows:rows},null);
+        return;
+      }
+    }
+
+    mammoth.extractRawText({arrayBuffer:arrayBuffer}).then(function(r){
+      var lineas=r.value.split('\n');
+      var lineasProc=lineas.map(function(l){return l.replace(/[ \t]{2,}/g,'\t');});
+      var resultado=detectarTablaEnLineas(lineasProc);
+      callback(resultado,null);
+    }).catch(function(err){
+      callback(null,'Error extrayendo texto de DOCX: '+err.message);
+    });
+  }).catch(function(err){
+    callback(null,'Error leyendo DOCX: '+err.message);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+function detectarTipo(col){
+  var n=col.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  for(var i=0;i<SENSIBLES.length;i++) if(n.includes(SENSIBLES[i])) return 'sensitive';
+  for(var i=0;i<DIRECTOS.length;i++) if(n.includes(DIRECTOS[i])) return 'direct';
+  for(var i=0;i<INDIRECTOS.length;i++) if(n.includes(INDIRECTOS[i])) return 'indirect';
+  return 'none';
+}
+function detectarMetodo(col,samples){
+  var n=col.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  if(/email|correo|mail/.test(n)) return 'mask_email';
+  if(/phone|tele|celul|movil|fono/.test(n)) return 'mask_phone';
+  if(/direcci|address|calle|carrera|ubica/.test(n)) return 'generalize';
+  if(/nombre|apellido|name|first|last/.test(n)) return 'fake_name';
+  if(/cedula|nit|\bid\b|identif|documento|pasaporte/.test(n)) return 'hash';
+  if(/fecha|date|nacimiento|birth/.test(n)) return 'trunc_date';
+  if(/etni|raza|salud|biometr|sexual|religion/.test(n)) return 'redact';
+  if(/ip|mac|device/.test(n)) return 'hash';
+  var nums=samples.filter(function(s){return s!==''&&!isNaN(parseFloat(String(s).replace(/[^\d.-]/g,'')));});
+  if(nums.length>samples.length*0.6) return 'range_num';
+  return 'hash';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  K-ANONIMATO REAL
+// ═══════════════════════════════════════════════════════════
+function calcularKAnonimato(rows,cols){
+  if(!cols.length||!rows.length) return null;
+  var grupos={};
+  for(var i=0;i<rows.length;i++){
+    var key=cols.map(function(c){return rows[i][c];}).join('');
+    grupos[key]=(grupos[key]||0)+1;
+  }
+  var tamanos=Object.keys(grupos).map(function(k){return grupos[k];});
+  return{
+    k:Math.min.apply(null,tamanos),
+    gruposUnicos:tamanos.filter(function(t){return t===1;}).length,
+    totalGrupos:tamanos.length,
+    totalFilas:rows.length
+  };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════════════════
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function show(id){$(id).style.display='';}
+function hide(id){$(id).style.display='none';}
+function setMsg(id,cls,html){var el=$(id);el.className='al '+cls;el.innerHTML=html;show(id);}
+function mostrarPassphrase(){var p=$('passphrase');p.type=p.type==='password'?'text':'password';}
+function generarPassphrase(){
+  var bytes=crypto.getRandomValues(new Uint8Array(15));
+  var pass=bytesToB64(bytes).replace(/[+/=]/g,'').slice(0,18);
+  $('passphrase').type='text';
+  $('passphrase').value=pass;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DRAG & DROP
+// ═══════════════════════════════════════════════════════════
+var dz=$('dz');
+dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',function(){dz.classList.remove('over');});
+dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('over');if(e.dataTransfer.files[0]) cargarArchivo(e.dataTransfer.files[0]);});
+$('fi').addEventListener('change',function(e){if(e.target.files[0]) cargarArchivo(e.target.files[0]);});
+$('tpl-file').addEventListener('change',function(e){if(e.target.files[0]) cargarPlantilla(e.target.files[0]);});
+
+// ═══════════════════════════════════════════════════════════
+//  CARGA DE ARCHIVO
+// ═══════════════════════════════════════════════════════════
+function cargarArchivo(file){
+  hide('err-box');
+  FNAME=file.name;
+  var ext=file.name.split('.').pop().toLowerCase();
+  var reader=new FileReader();
+  reader.onerror=function(){setMsg('err-box','al-red','No se pudo leer el archivo. Intenta de nuevo.');};
+
+  if(ext==='csv'||ext==='txt'){
+    reader.onload=function(e){
+      try{
+        var r=parseCSV(e.target.result);
+        if(!r.headers.length){setMsg('err-box','al-red','CSV vacío o formato no reconocido.');return;}
+        alCargar(r,file);
+      }catch(ex){setMsg('err-box','al-red','Error CSV: '+ex.message);}
+    };
+    reader.readAsText(file,'UTF-8');
+
+  } else if(ext==='xlsx'||ext==='xls'){
+    setMsg('err-box','al-blue','⏳ Cargando lector de Excel...');show('err-box');
+    asegurarXLSX().then(function(){
+      reader.onload=function(e){
+        try{
+          hide('err-box');
+          var r=parseXLSX(new Uint8Array(e.target.result));
+          if(!r.headers.length){setMsg('err-box','al-red','XLSX vacío o formato no reconocido.');return;}
+          alCargar(r,file);
+        }catch(ex){setMsg('err-box','al-red','Error XLSX: '+ex.message);}
+      };
+      reader.readAsArrayBuffer(file);
+    }).catch(function(err){setMsg('err-box','al-red',err.message);});
+
+  } else if(ext==='pdf'){
+    setMsg('err-box','al-blue','⏳ Cargando lector de PDF...');show('err-box');
+    asegurarPDFJS().then(function(){
+      setMsg('err-box','al-blue','⏳ Leyendo PDF... puede tardar unos segundos.');
+      reader.onload=function(e){
+        parsePDF(e.target.result, function(r, err){
+          hide('err-box');
+          if(err){setMsg('err-box','al-red',err);return;}
+          if(!r||!r.headers.length){setMsg('err-box','al-red','No se detectó estructura de tabla en el PDF. El PDF debe tener texto seleccionable (no escaneado). Intenta exportarlo a CSV desde Excel/Word.');return;}
+          alCargar(r,file);
+        });
+      };
+      reader.readAsArrayBuffer(file);
+    }).catch(function(err){setMsg('err-box','al-red',err.message);});
+
+  } else if(ext==='docx'||ext==='doc'){
+    setMsg('err-box','al-blue','⏳ Cargando lector de Word...');show('err-box');
+    asegurarMammoth().then(function(){
+      setMsg('err-box','al-blue','⏳ Leyendo documento Word...');
+      reader.onload=function(e){
+        parseDOCX(e.target.result, function(r, err){
+          hide('err-box');
+          if(err){setMsg('err-box','al-red',err);return;}
+          if(!r||!r.headers.length){setMsg('err-box','al-red','No se detectó contenido en el documento. Verifica que no esté protegido.');return;}
+          alCargar(r,file);
+        });
+      };
+      reader.readAsArrayBuffer(file);
+    }).catch(function(err){setMsg('err-box','al-red',err.message);});
+
+  } else {
+    setMsg('err-box','al-red','Formato no soportado. Usa: CSV, TXT, XLSX, XLS, PDF o DOCX.');
+  }
+}
+
+function alCargar(result,file){
+  HDR=result.headers; ORIG=result.rows; CFG={};
+  var ext=file.name.split('.').pop().toLowerCase();
+  var extraMsg='';
+  if(ext==='pdf') extraMsg=' &nbsp;·&nbsp; <span style="color:#854F0B">⚠ PDF: verifica que las columnas detectadas sean correctas</span>';
+  if(ext==='docx'||ext==='doc') extraMsg=' &nbsp;·&nbsp; <span style="color:#854F0B">⚠ DOCX: estructura extraída del documento</span>';
+  $('file-info').innerHTML=
+    '<strong>'+esc(file.name)+'</strong> &nbsp;·&nbsp; '+
+    '<strong>'+ORIG.length.toLocaleString()+'</strong> registros &nbsp;·&nbsp; '+
+    '<strong>'+HDR.length+'</strong> columnas detectadas'+extraMsg;
+  hide('s1'); show('s2');
+  renderTarjetas();
+  checkVinculabilidad();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TARJETAS DE COLUMNAS
+// ═══════════════════════════════════════════════════════════
+function renderTarjetas(){
+  var grid=$('col-grid'); grid.innerHTML='';
+  for(var i=0;i<HDR.length;i++){
+    (function(idx,col){
+      var samples=[];
+      for(var r=0;r<Math.min(8,ORIG.length);r++){var v=ORIG[r][col];if(v&&v!=='')samples.push(v);}
+      var tipo=detectarTipo(col);
+      var met=detectarMetodo(col,samples);
+      var porContenido=false;
+      if(tipo==='none'){
+        var cd=detectarPorContenido(samples);
+        if(cd){tipo=cd.tipo;met=cd.met;porContenido=true;}
+      }
+      CFG[col]={sel:false,tipo:tipo,met:met};
+
+      var card=document.createElement('div');
+      card.className='col-card'; card.id='cc'+idx;
+
+      var tipoPill=tipo==='direct'?'<span class="pill pill-d">directo</span>':tipo==='indirect'?'<span class="pill pill-i">indirecto</span>':tipo==='sensitive'?'<span class="pill pill-s">sensible</span>':'';
+      var srcTag=porContenido?'<span class="src-tag">(por contenido)</span>':'';
+      var opts=METODOS.map(function(m){return'<option value="'+m.v+'"'+(m.v===met?' selected':'')+'>'+m.l+'</option>';}).join('');
+      var tBtns=['direct','indirect','sensitive','none'].map(function(t){
+        return '<button class="tbtn tbtn-'+(t==='direct'?'d':t==='indirect'?'i':t==='sensitive'?'s':'n')+(tipo===t?' active':'')+'" data-t="'+t+'">'+
+          (t==='direct'?'Directo':t==='indirect'?'Indirecto':t==='sensitive'?'Sensible':'Sin clasificar')+'</button>';
+      }).join('');
+
+      card.innerHTML=
+        '<div class="col-name">'+esc(col)+' '+tipoPill+' '+srcTag+'</div>'+
+        '<div class="col-smp" title="'+esc(samples.join(' | '))+'">Muestra: '+esc(samples.slice(0,2).join(' · '))+'</div>'+
+        '<div class="tog-wrap">'+
+          '<label class="tog"><input type="checkbox" id="chk'+idx+'"><span class="tog-sl"></span></label>'+
+          '<span style="font-size:12px;color:#888">Anonimizar esta columna</span>'+
+        '</div>'+
+        '<select id="sel'+idx+'" disabled>'+opts+'</select>'+
+        '<div class="type-btns">'+tBtns+'</div>';
+
+      grid.appendChild(card);
+
+      var chk=$('chk'+idx);
+      chk.addEventListener('change',function(){
+        CFG[col].sel=this.checked;
+        var c=$('cc'+idx);
+        var t=CFG[col].tipo;
+        c.className='col-card'+(this.checked?(t==='direct'?' sel-direct':t==='indirect'?' sel-indirect':t==='sensitive'?' sel-sensitive':''):'');
+        $('sel'+idx).disabled=!this.checked;
+        checkVinculabilidad();
+      });
+
+      $('sel'+idx).addEventListener('change',function(){CFG[col].met=this.value;});
+
+      var btns=card.querySelectorAll('.tbtn');
+      btns.forEach(function(btn){
+        btn.addEventListener('click',function(){
+          var t=this.dataset.t;
+          CFG[col].tipo=t;
+          btns.forEach(function(b){b.classList.remove('active');});
+          this.classList.add('active');
+          if(CFG[col].sel){
+            $('cc'+idx).className='col-card'+(t==='direct'?' sel-direct':t==='indirect'?' sel-indirect':t==='sensitive'?' sel-sensitive':'');
+          }
+          checkVinculabilidad();
+        });
+      });
+    })(i,HDR[i]);
+  }
+}
+
+function selTodas(){document.querySelectorAll('.col-card input[type=checkbox]').forEach(function(c){if(!c.checked){c.checked=true;c.dispatchEvent(new Event('change'));}});}
+function limpiarSel(){document.querySelectorAll('.col-card input[type=checkbox]').forEach(function(c){if(c.checked){c.checked=false;c.dispatchEvent(new Event('change'));}});}
+
+function checkVinculabilidad(){
+  var ind=HDR.filter(function(h){return CFG[h]&&CFG[h].sel&&CFG[h].tipo==='indirect';});
+  var vb=$('vinc-box');
+  if(ind.length<2){hide('vinc-box');return;}
+  var ka=calcularKAnonimato(ORIG,ind);
+  var cls=ka.k===1?'al-red':ka.k<5?'al-amber':'al-green';
+  var icono=ka.k===1?'⚠':'⚡';
+  setMsg('vinc-box',cls,
+    '<strong>'+icono+' k-anonimato = '+ka.k+'</strong> combinando '+ind.length+' columnas indirectas (<em>'+ind.map(esc).join(', ')+'</em>). '+
+    ka.gruposUnicos+' de '+ka.totalFilas.toLocaleString()+' registros son únicos con esa combinación'+
+    (ka.k===1?' — riesgo alto de reidentificación, considera anonimizar o eliminar alguna columna.':ka.k<5?' — riesgo moderado.':' — riesgo bajo.'));
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PLANTILLAS DE CONFIGURACIÓN
+// ═══════════════════════════════════════════════════════════
+function guardarPlantilla(){
+  var plantilla={version:1,generado:new Date().toISOString(),columnas:{}};
+  HDR.forEach(function(col){plantilla.columnas[col]={tipo:CFG[col].tipo,met:CFG[col].met,sel:CFG[col].sel};});
+  descargarTexto(JSON.stringify(plantilla,null,2),'plantilla_anonimizador_'+hoy()+'.json','application/json;charset=utf-8');
+}
+
+function cargarPlantilla(file){
+  var r=new FileReader();
+  r.onload=function(e){
+    try{
+      var pl=JSON.parse(e.target.result);
+      if(!pl.columnas) throw new Error('Formato de plantilla no reconocido.');
+      HDR.forEach(function(col,idx){
+        var def=pl.columnas[col];
+        if(!def) return;
+        CFG[col].tipo=def.tipo||CFG[col].tipo;
+        CFG[col].met=def.met||CFG[col].met;
+        CFG[col].sel=!!def.sel;
+        var chk=$('chk'+idx); chk.checked=CFG[col].sel;
+        var sel=$('sel'+idx); sel.value=CFG[col].met; sel.disabled=!CFG[col].sel;
+        var card=$('cc'+idx);
+        card.querySelectorAll('.tbtn').forEach(function(b){b.classList.toggle('active',b.dataset.t===CFG[col].tipo);});
+        card.className='col-card'+(CFG[col].sel?(CFG[col].tipo==='direct'?' sel-direct':CFG[col].tipo==='indirect'?' sel-indirect':CFG[col].tipo==='sensitive'?' sel-sensitive':''):'');
+      });
+      checkVinculabilidad();
+      setMsg('err-box','al-green','✓ Plantilla aplicada. Revisa la clasificación antes de ejecutar.');show('err-box');
+    }catch(ex){setMsg('err-box','al-red','Error al cargar plantilla: '+ex.message);show('err-box');}
+  };
+  r.readAsText(file,'UTF-8');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ANONIMIZACIÓN — WEB WORKER
+// ═══════════════════════════════════════════════════════════
+var WORKER_SRC = [
+'function sha256Trunc(passphrase,valor){',
+'  var data=new TextEncoder().encode("anon_v5|"+passphrase+"|"+valor);',
+'  return crypto.subtle.digest("SHA-256",data).then(function(buf){',
+'    var bytes=Array.from(new Uint8Array(buf));',
+'    return bytes.map(function(b){return b.toString(16).padStart(2,"0");}).join("").slice(0,16);',
+'  });',
+'}',
+'function aplicarSync(val,metodo){',
+'  if(val===null||val===undefined||val==="") return val;',
+'  var s=String(val).trim();',
+'  if(metodo==="mask_email"){var at=s.indexOf("@");if(at<0)return "***@***.***";var u=s.slice(0,at),d=s.slice(at+1);return(u.length>1?u[0]+"***":"*")+"@"+d;}',
+'  if(metodo==="mask_phone"){var digs=s.replace(/\\D/g,"");return digs.length>=2?"**** **** "+digs.slice(-2):"****";}',
+'  if(metodo==="generalize"){var m=s.match(/^(Calle|Carrera|Avenida|Transversal|Diagonal|Cra|Cl|Av|Tv|Dg)/i);return m?m[0][0].toUpperCase()+m[0].slice(1).toLowerCase():"Vía";}',
+'  if(metodo==="redact")    return "[REDACTED]";',
+'  if(metodo==="partial")   return s.length<=2?"**":s.slice(0,2)+"*".repeat(Math.min(s.length-2,10));',
+'  if(metodo==="range_num"){var n=parseFloat(s.replace(/[^\\d.-]/g,""));if(isNaN(n))return val;var lo=Math.floor(n/10)*10;return "["+lo+"-"+(lo+10)+")";}',
+'  if(metodo==="nullval")   return "";',
+'  if(metodo==="trunc_date"){',
+'    var m1=s.match(/^(\\d{4})[-\\/]\\d{1,2}[-\\/]\\d{1,2}$/); if(m1) return m1[1]+"****";',
+'    var m2=s.match(/^\\d{1,2}[-\\/]\\d{1,2}[-\\/](\\d{4})$/); if(m2) return m2[1]+"****";',
+'    return (s.length>=4?s.slice(0,4):s)+"****";',
+'  }',
+'  return val;',
+'}',
+'var NOMBRES_FALSOS={};',
+'async function nombreFalsoAsync(salt,v){',
+'  var k=await sha256Trunc(salt,String(v));',
+'  if(!NOMBRES_FALSOS[k]) NOMBRES_FALSOS[k]="PERSONA_"+k.slice(0,6).toUpperCase();',
+'  return NOMBRES_FALSOS[k];',
+'}',
+'async function aplicarAsync(val,metodo,salt){',
+'  if(val===null||val===undefined||val==="") return val;',
+'  if(metodo==="hash") return await sha256Trunc(salt,String(val).trim());',
+'  if(metodo==="fake_name") return await nombreFalsoAsync(salt,String(val).trim());',
+'  return aplicarSync(val,metodo);',
+'}',
+'self.onmessage=async function(e){',
+'  var msg=e.data;',
+'  if(msg.type!=="anonymize") return;',
+'  var headers=msg.headers, cfg=msg.cfg, rows=msg.rows, salt=msg.salt;',
+'  var out=new Array(rows.length);',
+'  var t0=performance.now();',
+'  var chunk=Math.max(200,Math.floor(rows.length/200));',
+'  for(var i=0;i<rows.length;i++){',
+'    var row=rows[i], nr={};',
+'    for(var k=0;k<headers.length;k++){',
+'      var col=headers[k], c=cfg[col];',
+'      nr[col]= c&&c.sel ? await aplicarAsync(row[col],c.met,salt) : row[col];',
+'    }',
+'    out[i]=nr;',
+'    if((i+1)%chunk===0||i===rows.length-1){',
+'      self.postMessage({type:"progress",done:i+1,total:rows.length,elapsed:(performance.now()-t0)/1000});',
+'    }',
+'  }',
+'  self.postMessage({type:"done",rows:out,elapsed:(performance.now()-t0)/1000});',
+'};'
+].join('\n');
+
+function crearWorker(){
+  var blob=new Blob([WORKER_SRC],{type:'application/javascript'});
+  return new Worker(URL.createObjectURL(blob));
+}
+
+function iniciarAnon(){
+  hide('err-box');
+  var sel=HDR.filter(function(h){return CFG[h]&&CFG[h].sel;});
+  if(!sel.length){setMsg('err-box','al-red','Selecciona al menos una columna para anonimizar.');return;}
+  var pass=$('passphrase').value;
+  if(!pass){setMsg('err-box','al-red','Ingresa o genera una clave maestra antes de ejecutar.');return;}
+  var usaHash=sel.some(function(h){return CFG[h].met==='hash'||CFG[h].met==='fake_name';});
+  if(usaHash&&pass.length<8){setMsg('err-box','al-red','La clave maestra debe tener al menos 8 caracteres para el método hash/nombre ficticio.');return;}
+
+  CANCEL=false; T0=performance.now();
+  hide('s2'); show('s3');
+  $('p-total').textContent=ORIG.length.toLocaleString();
+  $('prog-lbl').textContent='Procesando en segundo plano...';
+
+  if(WORKER) WORKER.terminate();
+  WORKER=crearWorker();
+  WORKER.onmessage=function(e){
+    var msg=e.data;
+    if(msg.type==='progress'){
+      var pct=Math.round(msg.done/msg.total*100);
+      var spd=msg.elapsed>0?Math.round(msg.done/msg.elapsed):0;
+      var eta=spd>0?Math.ceil((msg.total-msg.done)/spd):0;
+      $('prog-fill').style.width=pct+'%';
+      $('prog-pct').textContent=pct+'%';
+      $('p-done').textContent=msg.done.toLocaleString();
+      $('p-spd').textContent=spd.toLocaleString();
+      $('p-eta').textContent=eta>0?eta+'s':'< 1s';
+      $('prog-lbl').textContent=msg.done<msg.total?'Procesando filas '+msg.done.toLocaleString()+' / '+msg.total.toLocaleString():'Finalizando...';
+    } else if(msg.type==='done'){
+      ANON=msg.rows;
+      finalizarAnon(sel,msg.elapsed);
+    }
+  };
+  WORKER.onerror=function(err){
+    setMsg('err-box','al-red','Error durante la anonimización: '+err.message);
+    show('err-box'); reiniciar();
+  };
+  WORKER.postMessage({type:'anonymize',headers:HDR,cfg:CFG,rows:ORIG,salt:pass});
+}
+
+function cancelar(){
+  CANCEL=true;
+  if(WORKER){WORKER.terminate();WORKER=null;}
+  reiniciar();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MOSTRAR RESULTADOS
+// ═══════════════════════════════════════════════════════════
+function uq(rows,col){var s={};for(var i=0;i<rows.length;i++)s[rows[i][col]]=1;return Object.keys(s).length;}
+function mNombre(v){var m=METODOS.filter(function(x){return x.v===v;})[0];return m?m.l:v;}
+
+function finalizarAnon(sel,elapsed){
+  hide('s3'); show('s4');
+  var total=ORIG.length, elStr=elapsed.toFixed(2);
+  var spd=elapsed>0?Math.round(total/elapsed):0;
+
+  $('stat-grid').innerHTML=
+    mkStat('Registros procesados',total.toLocaleString())+
+    mkStat('Columnas anonimizadas',sel.length)+
+    mkStat('Celdas transformadas',(sel.length*total).toLocaleString())+
+    mkStat('Tiempo de proceso',elStr+'s');
+
+  $('res-sum').innerHTML='<strong>✓ Completado en '+elStr+'s</strong> · '+spd.toLocaleString()+' filas/seg (Web Worker) · '+(HDR.length-sel.length)+' columnas sin modificar';
+
+  var rows=sel.map(function(col){
+    var ou=uq(ORIG,col),au=uq(ANON,col),p=ou>0?Math.round((1-au/ou)*100):0;
+    var t=CFG[col].tipo;
+    var tp=t==='direct'?'<span class="pill pill-d">Directo</span>':t==='indirect'?'<span class="pill pill-i">Indirecto</span>':t==='sensitive'?'<span class="pill pill-s">Sensible</span>':'—';
+    return'<tr><td>'+esc(col)+'</td><td>'+tp+'</td><td>'+esc(mNombre(CFG[col].met))+'</td><td>'+ou.toLocaleString()+'</td><td>'+au.toLocaleString()+'</td><td>'+p+'%<div class="pbar"><div class="pfill" style="width:'+Math.min(100,p+10)+'%"></div></div></td><td><span class="pill pill-a">Anonimizado</span></td></tr>';
+  }).join('');
+  var rows2=HDR.filter(function(c){return!CFG[c].sel;}).map(function(col){
+    return'<tr><td>'+esc(col)+'</td><td>—</td><td>—</td><td>'+uq(ORIG,col).toLocaleString()+'</td><td>—</td><td>—</td><td><span class="pill pill-o">Original</span></td></tr>';
+  }).join('');
+  $('val-tbl').innerHTML='<thead><tr><th>Columna</th><th>Tipo</th><th>Método aplicado</th><th>Únicos orig.</th><th>Únicos anon.</th><th>Reducción</th><th>Estado</th></tr></thead><tbody>'+rows+rows2+'</tbody>';
+
+  var selInd=sel.filter(function(h){return CFG[h].tipo==='indirect';});
+  var selSen=sel.filter(function(h){return CFG[h].tipo==='sensitive';});
+  var selDir=sel.filter(function(h){return CFG[h].tipo==='direct';});
+  var rh='';
+  if(selInd.length>=2){
+    var kaOrig=calcularKAnonimato(ORIG,selInd);
+    var kaAnon=calcularKAnonimato(ANON,selInd);
+    rh+='<div class="al '+(kaAnon.k===1?'al-red':kaAnon.k<5?'al-amber':'al-green')+'" style="margin-bottom:8px"><strong>k-anonimato sobre columnas indirectas seleccionadas:</strong> antes = '+kaOrig.k+' (grupo mínimo), después = '+kaAnon.k+'. '+kaAnon.gruposUnicos+' registros siguen siendo únicos tras anonimizar por esta combinación.</div>';
+  }
+  if(selSen.length)    rh+='<div class="al al-purple" style="margin-bottom:8px"><strong>Datos sensibles procesados (Art.5 Ley 1581):</strong> '+selSen.map(esc).join(', ')+'</div>';
+  if(selDir.length)    rh+='<div class="al al-green" style="margin-bottom:8px"><strong>Identificadores directos anonimizados:</strong> '+selDir.map(esc).join(', ')+'</div>';
+  if(!rh) rh='<div class="al al-green">Sin alertas adicionales de riesgo.</div>';
+  $('risk-panel').innerHTML=rh;
+
+  var th=HDR.map(function(c){return'<th>'+esc(c)+(CFG[c].sel?'<span class="pill pill-a" style="margin-left:4px;font-size:9px">anon</span>':'')+'</th>';}).join('');
+  var tr=ANON.slice(0,10).map(function(row){return'<tr>'+HDR.map(function(c){return'<td class="'+(CFG[c].sel?'cv':'')+'">'+ esc(String(row[c]==null?'':row[c]))+'</td>';}).join('')+'</tr>';}).join('');
+  $('prev-tbl').innerHTML='<thead><tr>'+th+'</tr></thead><tbody>'+tr+'</tbody>';
+
+  $('r-fecha').value=hoy();
+
+  $('s4').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function mkStat(l,v){return'<div class="stat"><div class="stat-lbl">'+esc(l)+'</div><div class="stat-val">'+esc(v)+'</div></div>';}
+
+// ═══════════════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════════════
+function tab(id,btn){
+  document.querySelectorAll('.tab-pane').forEach(function(p){p.className='tab-pane';});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});
+  $(id).className='tab-pane on'; btn.classList.add('on');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DESCARGA — MÉTODO ROBUSTO
+// ═══════════════════════════════════════════════════════════
+function descargarTexto(contenido, nombre, tipo){
+  try{
+    var blob = new Blob([contenido], {type: tipo});
+    var url  = URL.createObjectURL(blob);
+    var a    = document.createElement('a');
+    a.href = url; a.download = nombre; a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
+    mostrarOK(nombre);
+  } catch(e1){
+    try{
+      var b64 = btoa(unescape(encodeURIComponent(contenido)));
+      var a2  = document.createElement('a');
+      a2.href = 'data:'+tipo+';base64,'+b64;
+      a2.download = nombre; a2.style.display = 'none';
+      document.body.appendChild(a2);
+      a2.click();
+      setTimeout(function(){ document.body.removeChild(a2); }, 2000);
+      mostrarOK(nombre);
+    } catch(e2){
+      var w = window.open('', '_blank');
+      if(w){ w.document.write('<pre>'+contenido+'</pre>'); w.document.title = nombre; }
+      else{ setMsg('dl-msg','al-red','No se pudo descargar. Copia el contenido manualmente.'); }
+    }
+  }
+}
+
+function descargarBinario(arrayBuffer, nombre){
+  try{
+    var blob = new Blob([arrayBuffer], {type:'application/octet-stream'});
+    var url  = URL.createObjectURL(blob);
+    var a    = document.createElement('a');
+    a.href = url; a.download = nombre; a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
+    mostrarOK(nombre);
+  } catch(e){
+    var bytes = new Uint8Array(arrayBuffer);
+    var bin = ''; for(var i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+    var b64 = btoa(bin);
+    var a2  = document.createElement('a');
+    a2.href = 'data:application/octet-stream;base64,'+b64;
+    a2.download = nombre; a2.style.display = 'none';
+    document.body.appendChild(a2); a2.click();
+    setTimeout(function(){ document.body.removeChild(a2); }, 2000);
+    mostrarOK(nombre);
+  }
+}
+
+function mostrarOK(nombre){
+  setMsg('dl-msg','al-green','<strong>✓ Descargando:</strong> '+esc(nombre)+' — revisa tu carpeta Descargas.');
+  show('dl-msg');
+  setTimeout(function(){ hide('dl-msg'); }, 6000);
+}
+
+function descargarCSV(){
+  try{
+    var ec = function(v){ var s=v==null?'':String(v); return(s.includes(',')||s.includes('"')||s.includes('\n')||s.includes('\r'))?'"'+s.replace(/"/g,'""')+'"':s; };
+    var lineas = [HDR.map(ec).join(',')];
+    for(var i=0;i<ANON.length;i++) lineas.push(HDR.map(function(h){ return ec(ANON[i][h]); }).join(','));
+    var contenido = '﻿' + lineas.join('\r\n');
+    descargarTexto(contenido, 'datos_anonimizados_'+hoy()+'.csv', 'text/csv;charset=utf-8');
+  } catch(ex){
+    setMsg('dl-msg','al-red','Error CSV: '+ex.message); show('dl-msg');
+  }
+}
+
+function descargarXLSX(){
+  asegurarXLSX().then(function(){
+    try{
+      var wb  = XLSX.utils.book_new();
+      var wsD = XLSX.utils.json_to_sheet(ANON, {header:HDR});
+      XLSX.utils.book_append_sheet(wb, wsD, 'Datos_Anonimizados');
+      var sum = [['Columna','Tipo','Método','Estado','Únicos Orig.','Únicos Anon.']];
+      HDR.forEach(function(col){
+        sum.push([col, CFG[col].tipo||'—', CFG[col].sel?mNombre(CFG[col].met):'—', CFG[col].sel?'Anonimizado':'Original', uq(ORIG,col), CFG[col].sel?uq(ANON,col):'—']);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'Resumen');
+      var out = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+      descargarBinario(out, 'datos_anonimizados_'+hoy()+'.xlsx');
+    } catch(ex){
+      setMsg('dl-msg','al-red','Error XLSX: '+ex.message+' — usa CSV como alternativa.'); show('dl-msg');
+    }
+  }).catch(function(err){setMsg('dl-msg','al-red',err.message);show('dl-msg');});
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CLAVE DE REVERSIÓN (cifrada con la clave maestra)
+// ═══════════════════════════════════════════════════════════
+function descargarClave(){
+  var pass=$('passphrase').value;
+  if(!pass){setMsg('dl-msg','al-red','No hay clave maestra activa en esta sesión.');show('dl-msg');return;}
+  try{
+    var sel=HDR.filter(function(h){return CFG[h]&&CFG[h].sel;});
+    var clave={version:'5',generado:new Date().toISOString(),archivo:FNAME,registros:ORIG.length,columnas:{}};
+    sel.forEach(function(col){
+      var mapa={};
+      for(var i=0;i<ORIG.length;i++){
+        var orig=ORIG[i][col],anon=ANON[i][col];
+        if(orig!==null&&orig!==undefined&&orig!==''){
+          var k=String(anon==null?'':anon);
+          if(!(k in mapa)) mapa[k]=String(orig);
+        }
+      }
+      clave.columnas[col]={metodo:CFG[col].met,tipo:CFG[col].tipo,mapa:mapa};
+    });
+    cifrarJSON(clave,pass).then(function(payload){
+      descargarTexto(JSON.stringify(payload,null,2),'clave_reversion_'+hoy()+'.json','application/json;charset=utf-8');
+    });
+  }catch(ex){
+    setMsg('dl-msg','al-red','Error al generar clave: '+ex.message);
+    show('dl-msg');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RESTAURAR DATOS ORIGINALES
+// ═══════════════════════════════════════════════════════════
+function restaurar(){
+  var fileInp=$('rv-file'), keyInp=$('rv-key'), passInp=$('rv-pass'), msgEl=$('rv-msg');
+  if(!fileInp.files[0]||!keyInp.files[0]||!passInp.value){
+    setMsg('rv-msg','al-red','Selecciona el archivo anonimizado, la clave .json y escribe la clave maestra.');
+    return;
+  }
+  setMsg('rv-msg','al-blue','Procesando restauración...');
+
+  var kr=new FileReader();
+  kr.onload=function(ke){
+    var payload;
+    try{payload=JSON.parse(ke.target.result);}
+    catch(ex){setMsg('rv-msg','al-red','Error leyendo clave JSON: '+ex.message);return;}
+
+    descifrarJSON(payload,passInp.value).then(function(clave){
+      var fr=new FileReader();
+      var anonFile=fileInp.files[0];
+      var ext=anonFile.name.split('.').pop().toLowerCase();
+
+      fr.onload=function(fe){
+        (ext==='xlsx'||ext==='xls' ? asegurarXLSX() : Promise.resolve()).then(function(){
+        try{
+          var parsed;
+          if(ext==='xlsx'||ext==='xls') parsed=parseXLSX(new Uint8Array(fe.target.result));
+          else parsed=parseCSV(fe.target.result);
+
+          if(!parsed.rows.length){setMsg('rv-msg','al-red','El archivo anonimizado está vacío.');return;}
+
+          var restaurados=parsed.rows.map(function(row){
+            var nr=Object.assign({},row);
+            Object.keys(clave.columnas).forEach(function(col){
+              if(col in nr){
+                var v=String(nr[col]==null?'':nr[col]);
+                var mapa=clave.columnas[col].mapa;
+                if(v in mapa) nr[col]=mapa[v];
+              }
+            });
+            return nr;
+          });
+
+          var hdrs=parsed.headers;
+          var ec=function(v){var s=v==null?'':String(v);return(s.includes(',')||s.includes('"'))?'"'+s.replace(/"/g,'""')+'"':s;};
+          var lineas=[hdrs.map(ec).join(',')];
+          for(var i=0;i<restaurados.length;i++) lineas.push(hdrs.map(function(h){return ec(restaurados[i][h]);}).join(','));
+          var nombre='datos_restaurados_'+hoy()+'.csv';
+          var contenidoRest='﻿'+lineas.join('\r\n');
+          descargarTexto(contenidoRest, nombre, 'text/csv;charset=utf-8');
+
+          var colsRest=Object.keys(clave.columnas).filter(function(c){return hdrs.includes(c);});
+          setMsg('rv-msg','al-green',
+            '<strong>✓ Restauración completada.</strong> '+restaurados.length.toLocaleString()+' registros · '+
+            colsRest.length+' columnas revertidas: <em>'+colsRest.map(esc).join(', ')+'</em><br>'+
+            'Revisa tu carpeta Descargas: <strong>'+esc(nombre)+'</strong>');
+        }catch(ex){setMsg('rv-msg','al-red','Error en restauración: '+ex.message);}
+        }).catch(function(err){setMsg('rv-msg','al-red',err.message);});
+      };
+      if(ext==='xlsx'||ext==='xls') fr.readAsArrayBuffer(anonFile);
+      else fr.readAsText(anonFile,'UTF-8');
+    }).catch(function(){
+      setMsg('rv-msg','al-red','No se pudo descifrar la clave: la clave maestra es incorrecta o el archivo .json no corresponde.');
+    });
+  };
+  kr.readAsText(keyInp.files[0],'UTF-8');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  INFORME PDF
+// ═══════════════════════════════════════════════════════════
+function generarInforme(){
+  var ent=esc($('r-ent').value||'(No especificada)');
+  var resp=esc($('r-resp').value||'(No especificado)');
+  var area=esc($('r-area').value||'(No especificada)');
+  var fecha=esc($('r-fecha').value||hoy());
+  var fin=esc($('r-fin').value||'(No especificada)');
+  var dest=esc($('r-dest').value||'(No especificado)');
+  var obs=esc($('r-obs').value||'(Sin observaciones)');
+  var sel=HDR.filter(function(h){return CFG[h]&&CFG[h].sel;});
+  var selInd=sel.filter(function(h){return CFG[h].tipo==='indirect';});
+  var selSen=sel.filter(function(h){return CFG[h].tipo==='sensitive';});
+
+  var colRows=sel.map(function(col){
+    var ou=uq(ORIG,col),au=uq(ANON,col),p=ou>0?Math.round((1-au/ou)*100):0;
+    return'<tr><td>'+esc(col)+'</td><td>'+esc(CFG[col].tipo||'—')+'</td><td>'+esc(mNombre(CFG[col].met))+'</td><td>'+ou+'</td><td>'+au+'</td><td>'+p+'%</td></tr>';
+  }).join('');
+
+  var riesgo='';
+  if(selInd.length>=2){
+    var ka=calcularKAnonimato(ANON,selInd);
+    riesgo+='<p>⚠ <b>k-anonimato = '+ka.k+'</b> sobre '+selInd.length+' columnas indirectas: '+esc(selInd.join(', '))+'</p>';
+  }
+  if(selSen.length)    riesgo+='<p>⚠ <b>Datos sensibles:</b> '+esc(selSen.join(', '))+' — Art. 5 Ley 1581/2012</p>';
+  if(!riesgo)          riesgo='<p>No se identificaron riesgos adicionales.</p>';
+
+  var html='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Informe Anonimización</title>'+
+  '<style>'+
+  'body{font-family:Arial,sans-serif;font-size:12px;color:#222;margin:2cm 2cm 2cm 2cm}'+
+  'h1{font-size:18px;color:#185FA5;border-bottom:2px solid #185FA5;padding-bottom:6px;margin-bottom:16px}'+
+  'h2{font-size:13px;color:#185FA5;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.05em}'+
+  'table{width:100%;border-collapse:collapse;font-size:11px;margin:8px 0 16px}'+
+  'th{background:#E6F1FB;color:#185FA5;padding:5px 8px;text-align:left;border:1px solid #ccc}'+
+  'td{padding:4px 8px;border:1px solid #e5e5e5}tr:nth-child(even){background:#f9f9f9}'+
+  '.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:12px}'+
+  '.meta-item{border-bottom:1px solid #eee;padding:4px 0}'+
+  '.meta-lbl{font-size:9px;font-weight:700;text-transform:uppercase;color:#999;margin-bottom:2px}'+
+  '.riesgo{background:#FFF8E8;border-left:4px solid #EF9F27;padding:8px 12px;margin:6px 0;font-size:11px}'+
+  '.firma{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px}'+
+  '.firma-line{border-top:1px solid #999;padding-top:6px;font-size:10px;color:#666}'+
+  '.footer{margin-top:30px;font-size:9px;color:#aaa;border-top:1px solid #eee;padding-top:8px;text-align:center}'+
+  '@media print{@page{margin:1.5cm}.no-print{display:none}}'+
+  '</style></head><body>'+
+  '<h1>INFORME DE ANONIMIZACIÓN DE DATOS</h1>'+
+  '<p style="font-size:10px;color:#888">Anonimizador v5 · Guía CNMH 2022 Sección 7.8 · Ley 1581/2012</p>'+
+  '<h2>1. Información del proceso</h2>'+
+  '<div class="meta">'+
+  '<div class="meta-item"><div class="meta-lbl">Entidad</div>'+ent+'</div>'+
+  '<div class="meta-item"><div class="meta-lbl">Responsable</div>'+resp+'</div>'+
+  '<div class="meta-item"><div class="meta-lbl">Área</div>'+area+'</div>'+
+  '<div class="meta-item"><div class="meta-lbl">Fecha</div>'+fecha+'</div>'+
+  '<div class="meta-item"><div class="meta-lbl">Archivo procesado</div>'+esc(FNAME)+'</div>'+
+  '<div class="meta-item"><div class="meta-lbl">Total registros</div>'+ORIG.length.toLocaleString()+' filas · '+HDR.length+' columnas</div>'+
+  '</div>'+
+  '<h2>2. Finalidad</h2><p>'+fin+'</p>'+
+  '<h2>3. Destinatarios</h2><p>'+dest+'</p>'+
+  '<h2>4. Técnicas aplicadas</h2>'+
+  '<table><thead><tr><th>Columna</th><th>Tipo</th><th>Técnica</th><th>Únicos orig.</th><th>Únicos anon.</th><th>Reducción</th></tr></thead><tbody>'+colRows+'</tbody></table>'+
+  '<h2>5. Análisis de riesgo</h2><div class="riesgo">'+riesgo+'</div>'+
+  '<h2>6. Observaciones</h2><p>'+obs+'</p>'+
+  '<h2>7. Declaración de responsabilidad</h2>'+
+  '<p>El responsable declara que el proceso corresponde a una seudonimización/anonimización de datos realizada conforme a la Guía CNMH/AGN 2022 y la Ley 1581 de 2012. La reversibilidad del proceso está condicionada a la posesión de la clave de reversión cifrada y la clave maestra.</p>'+
+  '<div class="firma">'+
+  '<div><div class="firma-line">Firma responsable del proceso</div></div>'+
+  '<div><div class="firma-line">Fecha de firma</div></div>'+
+  '</div>'+
+  '<div class="footer">Generado el '+new Date().toLocaleString('es-CO')+' · Anonimizador v5 · Procesamiento local en el navegador</div>'+
+  '<script>setTimeout(function(){window.print();},400);<\/script>'+
+  '</body></html>';
+
+  var w=window.open('','_blank','width=900,height=700');
+  if(w){w.document.write(html);w.document.close();}
+  else alert('Permite ventanas emergentes en tu navegador para generar el PDF.');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  UTILIDADES
+// ═══════════════════════════════════════════════════════════
+function hoy(){return new Date().toISOString().slice(0,10);}
+
+function reiniciar(){
+  HDR=[];ORIG=[];ANON=[];CFG={};CANCEL=false;
+  if(WORKER){WORKER.terminate();WORKER=null;}
+  show('s1');hide('s2');hide('s3');hide('s4');
+  hide('err-box');
+  $('fi').value='';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
